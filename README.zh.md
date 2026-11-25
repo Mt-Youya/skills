@@ -13,7 +13,9 @@
 | [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。        |
 | [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。        |
 | [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                         |
-
+| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。 |
+| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。      |
+ 
 ## 安装
 
 准备 Node.js 22.20 或更高版本，在目标项目中运行
