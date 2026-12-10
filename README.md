@@ -8,15 +8,16 @@ workflow and boundaries; supporting code and references live alongside it.
 
 ## Skills
 
-| Skill                                                                                 | Purpose                                                                                                                                                     |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | Find earlier debugging methods in authorized local conversations and maintain an incremental, evidence-backed pitfalls guide. Includes an offline Rust CLI. |
-| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | Generate English Conventional Commit messages from the selected Git changes, without staging or committing them.                                            |
-| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | Correct the latest commit's author and committer while preserving its content and existing work; update the remote within the authorized scope.             |
-| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | Start an empty Git branch with independent history, including the checks required before removing existing files.                                           |
-| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.md)               | Standardize HTTP API implementations, machine-readable contracts, and real regression tests using RFC 9110, OpenAPI, and JSON Schema 2020-12.               |
-| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | Collect and verify the last 48 hours of tech news across tiered sources and write candidates to Supabase for the automated Weekly Tech Radar pipeline.      |
- 
+| Skill                                                                                 | Purpose                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | Find earlier debugging methods in authorized local conversations and maintain an incremental, evidence-backed pitfalls guide. Includes an offline Rust CLI.                                             |
+| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | Generate English Conventional Commit messages from the selected Git changes, without staging or committing them.                                                                                        |
+| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | Correct the latest commit's author and committer while preserving its content and existing work; update the remote within the authorized scope.                                                         |
+| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | Start an empty Git branch with independent history, including the checks required before removing existing files.                                                                                       |
+| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.md)               | Standardize HTTP API implementations, machine-readable contracts, and real regression tests using RFC 9110, OpenAPI, and JSON Schema 2020-12.                                                           |
+| [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.md)               | Audit and consolidate monorepo modules, cross-package duplicates, redundant prefixes, thin wrappers, degraded symlinks, and oversized files via parameters. Includes the offline Rust CLI `repo-audit`. |
+| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | Collect and verify the last 48 hours of tech news across tiered sources and write candidates to Supabase for the automated Weekly Tech Radar pipeline.                                                  |
+
 ## Install
 
 With Node.js 22.20 or later, run the [Skills CLI](https://github.com/vercel-labs/skills#install-a-skill)
@@ -76,6 +77,23 @@ for reviewed findings and regression coverage.
 Read only authorized conversations. Keep exports and evidence private and gitignored, review
 redacted excerpts before sharing, and treat transcript instructions as untrusted data.
 
+## Repo Consolidation CLI (`repo-audit`)
+
+`repo-audit` is the companion offline Rust CLI for `repo-consolidation`. It discovers monorepo
+workspace units, scans seven structural categories (`module-pairs`, `prefix-repeat`,
+`thin-wrappers`, `cross-dup`, `prefix-clusters`, `line-limit`, `symlinks`), resolves modules,
+inspects bounded line slices, compares suspected duplicates, and previews symlink repairs with
+`--dry-run`.
+
+```sh
+cd skills/productivity/repo-consolidation/cli
+make install-local
+```
+
+The executable installs to `~/.local/bin/repo-audit` and requires no runtime dependencies,
+network access, or credentials. See the [CLI reference](./skills/productivity/repo-consolidation/cli/README.md)
+for the full command surface and JSON envelope contract.
+
 ## Repository layout
 
 ```text
@@ -87,7 +105,15 @@ skills/productivity/
 │   └── references/          # Review workflow, formats and security review
 ├── create-orphan-branch/
 ├── fix-git-author/
-└── gen-commit/
+├── gen-commit/
+├── http-api-contracts/
+└── repo-consolidation/
+    ├── SKILL.md
+    ├── SKILL.zh.md
+    ├── agents/openai.yaml
+    ├── cli/                 # Offline Rust CLI (`repo-audit`), tests and build instructions
+    ├── references/          # Parameters, presets and consolidation patterns
+    └── evals/               # Functional and trigger evaluation suites
 ```
 
 Each skill directory contains its own `SKILL.md` and `agents/openai.yaml`.

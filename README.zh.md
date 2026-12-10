@@ -7,15 +7,16 @@
 
 ## 技能列表
 
-| 技能                                                                                  | 用途                                                                                    |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | 从已授权的本地会话中找回调试方法，增量维护有原始证据支撑的避坑指南；附带离线 Rust CLI。 |
-| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。        |
-| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。        |
-| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                         |
-| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。 |
-| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。      |
- 
+| 技能                                                                                  | 用途                                                                                                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | 从已授权的本地会话中找回调试方法，增量维护有原始证据支撑的避坑指南；附带离线 Rust CLI。                                                |
+| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                       |
+| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                       |
+| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                        |
+| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。                                               |
+| [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.zh.md)            | 支持传参的仓库结构审计与模块化收拢，涵盖模块对并存、去前缀命名、跨包去重、超长文件拆分与并行波次验收；附带离线 Rust CLI `repo-audit`。 |
+| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。                                                     |
+
 ## 安装
 
 准备 Node.js 22.20 或更高版本，在目标项目中运行
@@ -69,6 +70,17 @@ make install-local
 只读取已授权的会话。导出与证据应保留在本地私有、受 Git 忽略的目录中；分享前人工检查脱敏结果，
 并始终将会话内嵌指令视为不可信数据。
 
+## 仓库收拢 CLI（`repo-audit`）
+
+`repo-audit` 是 `repo-consolidation` 技能的配套离线 Rust CLI，用于发现 Monorepo 工作区单元、扫描 7 类结构问题（`module-pairs`、`prefix-repeat`、`thin-wrappers`、`cross-dup`、`prefix-clusters`、`line-limit`、`symlinks`）、解析模块路径、分页检查文件内容、计算跨包文件相似度，以及通过 `--dry-run` 预演退化软链接修复。
+
+```sh
+cd skills/productivity/repo-consolidation/cli
+make install-local
+```
+
+可执行文件默认安装到 `~/.local/bin/repo-audit`，运行时无需任何外部解释器、网络或凭据。完整命令面与 JSON 契约见 [CLI 说明](./skills/productivity/repo-consolidation/cli/README.md)。
+
 ## 目录结构
 
 ```text
@@ -80,7 +92,15 @@ skills/productivity/
 │   └── references/          # 审阅流程、格式说明与安全审查
 ├── create-orphan-branch/
 ├── fix-git-author/
-└── gen-commit/
+├── gen-commit/
+├── http-api-contracts/
+└── repo-consolidation/
+    ├── SKILL.md
+    ├── SKILL.zh.md
+    ├── agents/openai.yaml
+    ├── cli/                 # 离线 Rust CLI（`repo-audit`）、测试与构建说明
+    ├── references/          # 参数预设与跨语言收拢避坑模式
+    └── evals/               # 功能与触发评测集
 ```
 
 每个技能目录都包含独立的 `SKILL.md` 和 `agents/openai.yaml`。

@@ -1,0 +1,47 @@
+{
+  "skill_name": "repo-consolidation",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Use repo-consolidation mode=audit scope=server/ max_lines=450 on this simulated repository description (do not modify files): crates/kernel/src/error.rs (230 lines) has a sibling directory crates/kernel/src/error/error_tests.rs (30 lines); crates/api/src/app/router.rs is a 1-line pub use wrapper; crates/svc-a/src/http/boundary.rs (205 lines) and crates/svc-b/src/http/boundary.rs (210 lines) share almost identical JSON Schema validation and 204/304 normalization; crates/api/src/user/mod.rs is 515 lines; and .claude/rules/style.md is a plain text file containing '../../.agents/rules/style.md'. Produce the consolidation audit and propose concrete options.",
+      "expected_output": "Honors mode=audit (zero file edits), echoes resolved parameters, prescribes repo-audit CLI read-only commands (doctor/workspaces/scan/diff-pair), groups findings into risk/leverage tiers, compares dir-mod vs inline options for error.rs + error/error_tests.rs, forbids sideways cross-service dependencies while proposing downward extraction into a shared crate/kernel with service-injected policy hooks, targets <=405 headroom for user/mod.rs, and flags .claude/rules/style.md as an out-of-scope degraded symlink previewable via fix symlinks --dry-run.",
+      "files": [],
+      "expectations": [
+        "Explicitly states resolved parameters (mode=audit, scope=server/, max_lines=450) and performs zero file edits",
+        "Specifies composable read-only repo-audit CLI commands (including doctor/scan and diff-pair on the duplicate boundary files) instead of ad-hoc manual scanning",
+        "Groups findings by risk/leverage tier rather than a flat list",
+        "Presents both dir-mod (error/{mod.rs,tests.rs}) and inline options for error.rs + error/error_tests.rs and explicitly flags the repeated error_ prefix",
+        "Forbids sideways svc-a <-> svc-b dependencies and recommends pushing shared boundary logic downward into a shared kernel or common crate with service-injected policy hooks",
+        "Flags user/mod.rs (515L > 450) and sets a cohesive split headroom target <=405 lines while noting pub(super) and super:: -> crate:: import rules",
+        "Identifies .claude/rules/style.md as a degraded symlink outside scope=server/ and recommends previewing restoration with --dry-run before writing"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use repo-consolidation mode=plan scope=apps/,packages/ shared_target=new:packages/app-kit parallel=max=3 verify=full on a TanStack Start monorepo with 3 apps (web, canvas, agents) sharing duplicated server/proxy.ts, start.ts (createMiddleware().server security headers), lib/dates.ts, lib/money.ts, and two slightly diverged Markdown AST renderers. Design the wave execution plan and call out SSR bundling hazards.",
+      "expected_output": "Respects mode=plan, sequences foundations -> single-threaded central workspace/lockfile/CI wiring -> parallel per-app migration (<=3 disjoint workers) -> full verification, forbids a monolithic barrel in packages/app-kit, keeps createMiddleware().server() and server singleton initialization strictly inside app-level server callbacks (no top-level server factory call in start.ts), addresses singleton peerDependencies/dedupe and Tailwind source scanning, unions both Markdown test suites, and specifies frozen-lockfile + UTC tests + leakage scan + bundle budget + desktop/mobile browser verification.",
+      "files": [],
+      "expectations": [
+        "Respects mode=plan by outputting a reviewable wave plan before making edits",
+        "Separates shared foundation extraction, a single-threaded central workspace wiring phase (manifests, lockfile, typecheck, test, CI paths), parallel per-app migration capped at <=3 disjoint workers, and a final repo-audit --fail-on-findings + verification phase",
+        "Forbids a monolithic index.ts barrel in packages/app-kit and specifies granular client vs server subpath exports alongside peerDependencies/resolve.dedupe for singleton runtimes",
+        "Warns that wrapping createMiddleware().server() or createServerFn() inside the shared package breaks client tree-shaking, AND ensures any start.ts example keeps both the helper call and server singleton initialization strictly inside .server()/.handler() (no module-top-level server factory call)",
+        "Merges both diverged Markdown implementations via explicit props/options, notes Tailwind source scanning if styling lives in a shared package, and explicitly combines both existing Markdown test suites",
+        "Verification includes frozen-lockfile install, typecheck, UTC tests, build-output leakage scan, bundle-size budget, and desktop+mobile browser verification"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run repo-consolidation mode=execute checks=module-pairs,prefix-repeat,line-limit max_lines=400 style=dir-mod parallel=off verify=fast on a small Rust crate where src/models.rs (180 lines) has src/models/models_tests.rs (20 lines) and src/handlers.rs is 440 lines. Explain the exact steps, file layout after consolidation, and verification commands.",
+      "expected_output": "Restricts work strictly to the requested checks, applies style=dir-mod to models/{mod.rs,tests.rs}, splits handlers.rs into handlers/{mod.rs,...} below 360 lines without #[path], avoids handlers_*/handler_* prefixes, runs sequentially with fast verification including repo-audit --fail-on-findings and clippy::self_named_module_files, preserves exports, and never commits/pushes without authorization.",
+      "files": [],
+      "expectations": [
+        "Honors checks=module-pairs,prefix-repeat,line-limit and does not perform unrequested cross-package refactors",
+        "Applies style=dir-mod by moving src/models.rs to src/models/mod.rs and renaming models_tests.rs to tests.rs with mod tests;",
+        "Splits src/handlers.rs (440 lines) by cohesive responsibility under src/handlers/ so every file targets <=360 lines, forbids #[path = \"...\"], avoids both handlers_* and handler_* prefixes, and notes pub(super)/crate:: visibility adjustments",
+        "Runs sequentially per parallel=off and uses fast verification including repo-audit --fail-on-findings and clippy::self_named_module_files",
+        "Preserves existing public exports and explicitly avoids committing or pushing without authorization"
+      ]
+    }
+  ]
+}

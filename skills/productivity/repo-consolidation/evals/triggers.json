@@ -1,0 +1,61 @@
+[
+  {
+    "query": "What is the difference between server/crates/kernel/src/error.rs and server/crates/kernel/src/error/? Shouldn't we consolidate them, and check if anything else in the repo can be consolidated?",
+    "should_trigger": true
+  },
+  { "query": "$repo-consolidation mode=audit scope=apps/,packages/ max_lines=400", "should_trigger": true },
+  {
+    "query": "Our web, canvas, and agents apps each copy-pasted lib/dates.ts, lib/http.ts, and server/proxy.ts. Let's extract a shared app-kit package and migrate all three apps in parallel.",
+    "should_trigger": true
+  },
+  {
+    "query": "Scan the monorepo for files over 500 lines and split them cleanly without breaking public exports or CI gates.",
+    "should_trigger": true
+  },
+  {
+    "query": "We have a bunch of repeated folder prefixes like skills/skill-dialog.tsx and mock/mock_tests.rs, plus flat run-* files in pages/issues/. Clean up the directory layout across the repo.",
+    "should_trigger": true
+  },
+  {
+    "query": "Both gateway and canvas have almost identical HTTP JSON Schema boundary middleware. Sink the shared parts into kernel and clean up any 1-line re-export wrapper files.",
+    "should_trigger": true
+  },
+  {
+    "query": "Run a structural hygiene pass on server/ only: fix foo.rs + foo/ module pairs, broken symlinks, and oversized modules.",
+    "should_trigger": true
+  },
+  {
+    "query": "Before we ship v2, audit the whole codebase for duplicated modules across crates and apps and give me a prioritized consolidation plan.",
+    "should_trigger": true
+  },
+  {
+    "query": "Two apps ended up with diverged copies of our pure-AST Markdown renderer. Merge them into @org/ui and update both consumers.",
+    "should_trigger": true
+  },
+  {
+    "query": "Enforce our 500-line file limit across apps/web and server/crates/gateway, splitting only what's over the threshold.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the off-by-one bug in calculateDiscount() inside apps/web/src/lib/billing/money.ts.",
+    "should_trigger": false
+  },
+  {
+    "query": "Add a new POST /api/projects endpoint with OpenAPI schema and integration tests.",
+    "should_trigger": false
+  },
+  { "query": "Change the button border radius and dark-mode contrast on the login page.", "should_trigger": false },
+  { "query": "Generate a conventional commit message for my staged changes.", "should_trigger": false },
+  { "query": "Why did our production PostgreSQL query on calls table time out yesterday?", "should_trigger": false },
+  {
+    "query": "Write a new React hook that polls /api/status every 15 seconds with exponential backoff.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how Rust's 2018 module resolution differs from Rust 2015 conceptually.",
+    "should_trigger": false
+  },
+  { "query": "Upgrade Vite from 8.3 to 8.4 and fix any breaking plugin config options.", "should_trigger": false },
+  { "query": "Help me squash the last three commits and rewrite the git author email.", "should_trigger": false },
+  { "query": "Create an orphan branch called docs-v2 with an empty history.", "should_trigger": false }
+]
