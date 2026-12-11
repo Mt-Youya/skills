@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Governance"
+  short_description: "Run the read-only standards check and wire it into CI"
+  default_prompt: "Use $engineering-governance to run repo_check.py on this repository and explain the findings."

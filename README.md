@@ -11,12 +11,13 @@ workflow and boundaries; supporting code and references live alongside it.
 | Skill                                                                                 | Purpose                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | Find earlier debugging methods in authorized local conversations and maintain an incremental, evidence-backed pitfalls guide. Includes an offline Rust CLI.                                             |
-| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | Generate English Conventional Commit messages from the selected Git changes, without staging or committing them.                                                                                        |
-| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | Correct the latest commit's author and committer while preserving its content and existing work; update the remote within the authorized scope.                                                         |
-| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | Start an empty Git branch with independent history, including the checks required before removing existing files.                                                                                       |
-| [linearize-git-history](./skills/productivity/linearize-git-history/SKILL.md)         | Straighten branched Git merge history into a single clean linear branch via tree-preserving `commit-tree` replay without re-triggering resolved conflicts or disturbing dirty working trees.            |
+| [gen-commit](./skills/productivity/git/gen-commit/SKILL.md)                           | Generate English Conventional Commit messages from the selected Git changes, without staging or committing them.                                                                                        |
+| [fix-git-author](./skills/productivity/git/fix-git-author/SKILL.md)                   | Correct the latest commit's author and committer while preserving its content and existing work; update the remote within the authorized scope.                                                         |
+| [create-orphan-branch](./skills/productivity/git/create-orphan-branch/SKILL.md)       | Start an empty Git branch with independent history, including the checks required before removing existing files.                                                                                       |
+| [linearize-git-history](./skills/productivity/git/linearize-git-history/SKILL.md)     | Straighten branched Git merge history into a single clean linear branch via tree-preserving `commit-tree` replay without re-triggering resolved conflicts or disturbing dirty working trees.            |
 | [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.md)               | Standardize HTTP API implementations, machine-readable contracts, and real regression tests using RFC 9110, OpenAPI, and JSON Schema 2020-12.                                                           |
 | [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.md)               | Audit and consolidate monorepo modules, cross-package duplicates, redundant prefixes, thin wrappers, degraded symlinks, and oversized files via parameters. Includes the offline Rust CLI `repo-audit`. |
+| [engineering-standards](./skills/engineering-standards/README.md)                     | Cross-language engineering standards with nine skills for repository analysis, layout design, Rust, pnpm, Python, Java, Go, and a read-only standards check with CI integration.                        |
 | [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | Collect and verify the last 48 hours of tech news across tiered sources and write candidates to Supabase for the automated Weekly Tech Radar pipeline.                                                  |
 
 ## Install
@@ -123,9 +124,22 @@ skills/productivity/
     ├── cli/                 # Offline Rust CLI (`repo-audit`), tests and build instructions
     ├── references/          # Parameters, presets and consolidation patterns
     └── evals/               # Functional and trigger evaluation suites
+
+skills/engineering-standards/
+├── engineering-standards-reference/ # Skill: the rules (single source of truth)
+├── templates/               # Minimal skeletons for each repository shape (not a skill)
+├── repository-analyzer/     # Read-only repository shape detection
+├── repository-structure/    # Layout design and reviewed migration plans
+├── rust-workspace/
+├── pnpm-monorepo/
+├── python-project/
+├── java-project/
+├── go-project/
+└── engineering-governance/  # Read-only repo_check.py, CI gate, exceptions and ADRs
 ```
 
 Each skill directory contains its own `SKILL.md` and `agents/openai.yaml`.
+The engineering-standards skills are documented in their [index](./skills/engineering-standards/README.md).
 
 ## Development
 

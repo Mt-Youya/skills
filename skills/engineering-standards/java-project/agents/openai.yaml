@@ -1,0 +1,4 @@
+interface:
+  display_name: "Java Project"
+  short_description: "Create or review Maven and Gradle Java builds"
+  default_prompt: "Use $java-project to review this Java build's modules, version management, and wrapper."

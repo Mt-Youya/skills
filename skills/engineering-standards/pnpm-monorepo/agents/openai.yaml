@@ -1,0 +1,4 @@
+interface:
+  display_name: "pnpm Monorepo"
+  short_description: "Create or review pnpm single packages and workspaces"
+  default_prompt: "Use $pnpm-monorepo to review this pnpm workspace's declarations, internal dependencies, and gates."

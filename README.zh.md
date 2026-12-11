@@ -10,12 +10,13 @@
 | 技能                                                                                  | 用途                                                                                                                                   |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | 从已授权的本地会话中找回调试方法，增量维护有原始证据支撑的避坑指南；附带离线 Rust CLI。                                                |
-| [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                       |
-| [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                       |
-| [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                        |
-| [linearize-git-history](./skills/productivity/linearize-git-history/SKILL.zh.md)      | 通过保树 `commit-tree` 重放将分叉合并历史拉直为干净单分支，免冲突重解且不触碰未提交工作区文件；附带离线脚本。                          |
+| [gen-commit](./skills/productivity/git/gen-commit/SKILL.md)                           | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                       |
+| [fix-git-author](./skills/productivity/git/fix-git-author/SKILL.md)                   | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                       |
+| [create-orphan-branch](./skills/productivity/git/create-orphan-branch/SKILL.md)       | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                        |
+| [linearize-git-history](./skills/productivity/git/linearize-git-history/SKILL.zh.md)  | 通过保树 `commit-tree` 重放将分叉合并历史拉直为干净单分支，免冲突重解且不触碰未提交工作区文件；附带离线脚本。                          |
 | [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。                                               |
 | [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.zh.md)            | 支持传参的仓库结构审计与模块化收拢，涵盖模块对并存、去前缀命名、跨包去重、超长文件拆分与并行波次验收；附带离线 Rust CLI `repo-audit`。 |
+| [engineering-standards](./skills/engineering-standards/README.md)                     | 跨语言工程规范与九个技能，覆盖仓库分析、目录设计、Rust、pnpm、Python、Java、Go，以及只读规范检查与 CI 接入。                           |
 | [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。                                                     |
 
 ## 安装
@@ -110,9 +111,22 @@ skills/productivity/
     ├── cli/                 # 离线 Rust CLI（`repo-audit`）、测试与构建说明
     ├── references/          # 参数预设与跨语言收拢避坑模式
     └── evals/               # 功能与触发评测集
+
+skills/engineering-standards/
+├── engineering-standards-reference/ # Skill：规范原文（唯一事实来源）
+├── templates/               # 各仓库形态的最小骨架（不是 Skill）
+├── repository-analyzer/     # 只读识别仓库形态
+├── repository-structure/    # 目录设计与经评审的迁移计划
+├── rust-workspace/
+├── pnpm-monorepo/
+├── python-project/
+├── java-project/
+├── go-project/
+└── engineering-governance/  # 只读 repo_check.py、CI 门禁、例外与 ADR
 ```
 
 每个技能目录都包含独立的 `SKILL.md` 和 `agents/openai.yaml`。
+engineering-standards 的技能说明见其[索引](./skills/engineering-standards/README.md)。
 
 ## 开发
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Analyzer"
+  short_description: "Read-only inventory of languages, workspaces, and repository shape"
+  default_prompt: "Use $repository-analyzer to identify this repository's projects, workspaces, and shape, and list the standards that apply."

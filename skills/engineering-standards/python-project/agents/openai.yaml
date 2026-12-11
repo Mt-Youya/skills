@@ -1,0 +1,4 @@
+interface:
+  display_name: "Python Project"
+  short_description: "Create or review pyproject-based Python projects"
+  default_prompt: "Use $python-project to review this Python project's pyproject.toml, layout, lock file, and gates."

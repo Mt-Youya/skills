@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust Workspace"
+  short_description: "Create or review Rust crates and Cargo workspaces"
+  default_prompt: "Use $rust-workspace to review this Cargo workspace against the Rust standards and run fmt, clippy, and tests."

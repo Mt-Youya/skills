@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Standards Reference"
+  short_description: "Rule text for the engineering-standards suite"
+  default_prompt: "Use $engineering-standards-reference to find the rules that apply to this repository and quote them."

@@ -1,0 +1,6 @@
+# 版本目录：依赖与插件版本集中在此，构建脚本用 libs.<alias> 引用
+[versions]
+
+[libraries]
+
+[plugins]

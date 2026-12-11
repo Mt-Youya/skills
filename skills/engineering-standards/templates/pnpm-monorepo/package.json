@@ -1,0 +1,8 @@
+{
+  "name": "acme",
+  "private": true,
+  "scripts": {
+    "test": "pnpm -r --if-present run test"
+  },
+  "packageManager": "pnpm@10.0.0"
+}

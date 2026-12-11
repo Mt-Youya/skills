@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Structure"
+  short_description: "Design repo layout and a reviewed migration plan"
+  default_prompt: "Use $repository-structure to propose a directory layout and migration plan for this repository before moving anything."

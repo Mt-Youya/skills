@@ -1,0 +1,4 @@
+interface:
+  display_name: "Go Project"
+  short_description: "Create or review Go modules and go.work setups"
+  default_prompt: "Use $go-project to review this Go module's layout, go.mod/go.sum, and gates."
