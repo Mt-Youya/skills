@@ -12,7 +12,9 @@ Hard-won rules for consolidating multi-language monorepos without breaking build
   - `style=dir-mod`: move `foo.rs` to `foo/mod.rs` and rename `foo/foo_tests.rs` to `foo/tests.rs` (updating `mod tests;`). Ideal when the module already has multiple sibling files or is expected to grow.
 - Avoid `#[path = "..."]` attributes in Rust; prefer standard module resolution.
 - When enforcing `style=dir-mod` in Rust, run `cargo clippy --all-targets -- -W clippy::self_named_module_files` to catch any remaining `<name>.rs` + `<name>/` pairs mechanically.
-- When converting a single file (such as `src/handlers.rs`) into a directory module (`src/handlers/{mod.rs, ...}`), scope sibling-shared helpers to `pub(super)` (avoid widening to `pub`), update moved `super::` imports to `crate::`, and adjust file-relative macros (`include_str!`, `include_bytes!`) by adding `../`.
+- Distinguish file-depth changes from module-depth changes when restructuring Rust modules:
+  - Moving `src/foo.rs` to `src/foo/mod.rs` keeps Rust module depth unchanged (`super::` still points to the same parent module), while increasing filesystem depth by one (so file-relative macros like `include_str!` / `include_bytes!` need an extra `../`).
+  - Extracting items out of `src/foo/mod.rs` into a child file `src/foo/<child>.rs` increases module depth by one: update moved `super::` imports to `crate::`, keep helpers placed in `mod.rs` private (children already reach them via `super::`), and use `pub(super)` only on items moved into a child module that sibling child modules need to share.
 
 ### Redundant parent-prefix filenames (`A/A-B`)
 
