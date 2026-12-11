@@ -1,0 +1,82 @@
+[
+  {
+    "query": "把这个 git graph 改成一条直线，不要这么多分支，只保留干净的一个分支。",
+    "should_trigger": true
+  },
+  {
+    "query": "$linearize-git-history flatten feat/v2 onto main and remove the merge bubbles",
+    "should_trigger": true
+  },
+  {
+    "query": "My VS Code Git Graph has four colored branch loops from parallel ticket merges. Can we straighten the history into a clean linear chain without losing the conflict fixes we already resolved?",
+    "should_trigger": true
+  },
+  {
+    "query": "Flatten all the merge commits on my local feature branch above origin/main into clean single-parent commits and fast-forward main, keeping my dirty working tree intact.",
+    "should_trigger": true
+  },
+  {
+    "query": "We merged three sub-branches into feat/payments and now git log --graph looks like a subway map. Clean it up into one straight branch locally.",
+    "should_trigger": true
+  },
+  {
+    "query": "帮我把本地这几个并行合并的提交拍平，去掉 merge commit，最后收拢回 main，注意我工作区还有没提交的改动千万别弄丢。",
+    "should_trigger": true
+  },
+  {
+    "query": "Can you linearize origin/main..HEAD into a single squashed commit on main and delete the temporary feature branch?",
+    "should_trigger": true
+  },
+  {
+    "query": "Look at this screenshot of my Git history—there are merge diamonds everywhere from agent worktrees. Turn it into one straight line on main.",
+    "should_trigger": true
+  },
+  {
+    "query": "Re-parent our local integration merges into linear commits without re-running git rebase and hitting the same merge conflicts all over again.",
+    "should_trigger": true
+  },
+  {
+    "query": "清理一下当前仓库多余的本地分支和合并分叉，让我只剩一条干净的 main 直线历史。",
+    "should_trigger": true
+  },
+  {
+    "query": "The latest commit has my work email instead of my personal GitHub email. Fix the author and committer on HEAD and force-push it.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create a brand new orphan branch called docs-v2 with no parent history and an empty working tree.",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate a conventional commit message for my currently staged changes without committing them.",
+    "should_trigger": false
+  },
+  {
+    "query": "I just ran git merge origin/main and hit conflicts in src/router.ts and Cargo.lock. Help me resolve these conflict markers and finish the merge.",
+    "should_trigger": false
+  },
+  {
+    "query": "Use git bisect between v1.2.0 and HEAD to find which commit broke the checkout integration test.",
+    "should_trigger": false
+  },
+  {
+    "query": "Cherry-pick commit 8a91c2f from release/2.1 onto my current branch and run the unit tests.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compare GitHub's 'Squash and merge' vs 'Rebase and merge' repository settings and recommend which policy our team should enforce in branch protection.",
+    "should_trigger": false
+  },
+  {
+    "query": "Remove a 200MB accidentally committed mp4 file from the entire repository history using git filter-repo.",
+    "should_trigger": false
+  },
+  {
+    "query": "I accidentally dropped my git stash yesterday; help me find the dangling commit in git fsck and recover my patch.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit this monorepo for duplicate utility modules and oversized files over 500 lines and consolidate them cleanly.",
+    "should_trigger": false
+  }
+]

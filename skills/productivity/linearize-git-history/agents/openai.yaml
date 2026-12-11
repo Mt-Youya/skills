@@ -1,0 +1,4 @@
+interface:
+  display_name: "Linearize Git History"
+  short_description: "Safely straighten branched Git merge history into a single clean linear branch while preserving exact trees and working-tree changes."
+  default_prompt: "Use $linearize-git-history to inspect this repository's Git graph, confirm the scope and branch consolidation plan, and safely linearize the history into a single clean branch."

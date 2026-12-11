@@ -13,6 +13,7 @@
 | [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                       |
 | [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                       |
 | [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                        |
+| [linearize-git-history](./skills/productivity/linearize-git-history/SKILL.zh.md)      | 通过保树 `commit-tree` 重放将分叉合并历史拉直为干净单分支，免冲突重解且不触碰未提交工作区文件；附带离线脚本。                          |
 | [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。                                               |
 | [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.zh.md)            | 支持传参的仓库结构审计与模块化收拢，涵盖模块对并存、去前缀命名、跨包去重、超长文件拆分与并行波次验收；附带离线 Rust CLI `repo-audit`。 |
 | [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。                                                     |
@@ -43,6 +44,7 @@ npx skills add Mt-Youya/skills --skill agent-session-archaeology -a codex
 $gen-commit
 $fix-git-author
 $create-orphan-branch clean-start
+$linearize-git-history
 $agent-session-archaeology 找回这个项目之前排查测试失败时采用的方法。
 ```
 
@@ -94,6 +96,13 @@ skills/productivity/
 ├── fix-git-author/
 ├── gen-commit/
 ├── http-api-contracts/
+├── linearize-git-history/
+│   ├── SKILL.md
+│   ├── SKILL.zh.md
+│   ├── agents/openai.yaml
+│   ├── scripts/             # 保树 commit-tree 线性化离线脚本
+│   ├── references/          # 复杂拓扑与边界场景处理手册
+│   └── evals/               # 功能与触发评测集
 └── repo-consolidation/
     ├── SKILL.md
     ├── SKILL.zh.md

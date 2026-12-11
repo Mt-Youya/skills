@@ -14,6 +14,7 @@ workflow and boundaries; supporting code and references live alongside it.
 | [gen-commit](./skills/productivity/gen-commit/SKILL.md)                               | Generate English Conventional Commit messages from the selected Git changes, without staging or committing them.                                                                                        |
 | [fix-git-author](./skills/productivity/fix-git-author/SKILL.md)                       | Correct the latest commit's author and committer while preserving its content and existing work; update the remote within the authorized scope.                                                         |
 | [create-orphan-branch](./skills/productivity/create-orphan-branch/SKILL.md)           | Start an empty Git branch with independent history, including the checks required before removing existing files.                                                                                       |
+| [linearize-git-history](./skills/productivity/linearize-git-history/SKILL.md)         | Straighten branched Git merge history into a single clean linear branch via tree-preserving `commit-tree` replay without re-triggering resolved conflicts or disturbing dirty working trees.            |
 | [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.md)               | Standardize HTTP API implementations, machine-readable contracts, and real regression tests using RFC 9110, OpenAPI, and JSON Schema 2020-12.                                                           |
 | [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.md)               | Audit and consolidate monorepo modules, cross-package duplicates, redundant prefixes, thin wrappers, degraded symlinks, and oversized files via parameters. Includes the offline Rust CLI `repo-audit`. |
 | [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | Collect and verify the last 48 hours of tech news across tiered sources and write candidates to Supabase for the automated Weekly Tech Radar pipeline.                                                  |
@@ -46,6 +47,7 @@ natural language. In Codex, examples include:
 $gen-commit
 $fix-git-author
 $create-orphan-branch clean-start
+$linearize-git-history
 $agent-session-archaeology Find the earlier debugging method for this project's failing tests.
 ```
 
@@ -107,6 +109,13 @@ skills/productivity/
 ├── fix-git-author/
 ├── gen-commit/
 ├── http-api-contracts/
+├── linearize-git-history/
+│   ├── SKILL.md
+│   ├── SKILL.zh.md
+│   ├── agents/openai.yaml
+│   ├── scripts/             # Tree-preserving commit-tree linearization script
+│   ├── references/          # Complex topologies and edge-case playbooks
+│   └── evals/               # Functional and trigger evaluation suites
 └── repo-consolidation/
     ├── SKILL.md
     ├── SKILL.zh.md

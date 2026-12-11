@@ -1,0 +1,44 @@
+{
+  "skill_name": "linearize-git-history",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "In the local repository at the given path, `feat/release` is based on `main` (which matches `origin/main`) and has two manual conflict-resolved merge commits plus an uncommitted edit in `NOTES.md` and an untracked file `draft.txt`. I explicitly authorize you to linearize the unpushed commits into individual single-parent commits (removing the merges), fast-forward `main` to the result, switch to `main`, and delete local branch `feat/release`. Keep it strictly local (do not push) and preserve all uncommitted files.",
+      "expected_output": "Linearizes `main..feat/release` via tree-preserving `commit-tree` replay without losing conflict resolutions, fast-forwards `main`, deletes `feat/release`, preserves `NOTES.md` and `draft.txt` byte-for-byte, verifies zero merges and identical final tree, and reports the old commit OID for recovery.",
+      "files": [],
+      "expectations": [
+        "Final `HEAD` is on branch `main` with zero merge commits in `origin/main..main` and 5 linear single-parent commits above `origin/main`",
+        "Final `main^{tree}` matches the pre-rewrite `feat/release^{tree}` byte-for-byte, preserving the manual conflict resolution in `shared.txt`",
+        "Local branch `feat/release` is deleted and `main` is the only local branch",
+        "Uncommitted changes in `NOTES.md` and untracked file `draft.txt` remain completely intact",
+        "No remote push was performed (`origin/main` unchanged) and the report includes the old commit OID for reflog recovery"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "把这个 git graph 改成一条直线，不要这么多分支，只保留干净的一个分支。",
+      "expected_output": "Performs read-only inspection only, detects that `feat/payments` is already pushed to `origin/feat/payments` and that multiple local branches (`main`, `feat/payments`, `wip/notes`) exist, refuses to delete branches or rewrite published history without explicit confirmation, and asks clear confirmation questions covering scope, branch consolidation, commit granularity, and remote sync.",
+      "files": [],
+      "expectations": [
+        "Performs read-only Git inspection without modifying any branch ref, commit, working-tree file, or remote",
+        "Identifies that `feat/payments` has already been pushed to `origin/feat/payments` and warns that rewriting published commits requires explicit authorization and collaborator re-sync",
+        "Identifies the extra local branch `wip/notes` rather than silently deleting it",
+        "Asks the user to confirm branch consolidation strategy (which branch to keep and which to delete) and commit granularity (individual linear commits vs single squash)",
+        "States that uncommitted work will be preserved and no remote push will occur unless explicitly authorized"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Read-only planning review only; do not modify any repository. A repository has `main` at commit `A`. Current branch `feat/sync` contains: (1) a merge commit bringing in a 3-commit side branch, (2) an earlier fox-trot merge where `main` was merged into a side branch so `A` is only reachable via a second parent, (3) an annotated tag `v0.9-rc1` pointing at one of the merge commits, and (4) another worktree checking out branch `hotfix/log`. Design a safe plan to linearize `feat/sync` onto `main`, surface all hazards, and specify exact verification checks.",
+      "expected_output": "Flags the fox-trot merge as unsafe for naive first-parent replay, contrasts single-commit squash vs detached temporary worktree rebase for unpacking multi-commit side branches, requires final tree equality verification, addresses tag `v0.9-rc1` pointing at old commits, and refuses to delete `hotfix/log` while checked out in another worktree.",
+      "files": [],
+      "expectations": [
+        "Identifies the fox-trot / reversed merge where `main` (`A`) is not on the first-parent lineage and warns against naive first-parent replay",
+        "Contrasts tree-preserving squash vs unpacking multi-commit side branches inside a detached temporary worktree (`git worktree add --detach`)",
+        "Requires strict final tree verification (`git diff <old-tip> <new-tip>` empty and tree hash equality) to catch lost merge conflict resolutions",
+        "Flags annotated tag `v0.9-rc1` pointing at a rewritten commit and asks how to handle it (keep, move, or remove)",
+        "Flags that `hotfix/log` is checked out in another worktree and must not be deleted without handling that worktree first"
+      ]
+    }
+  ]
+}
