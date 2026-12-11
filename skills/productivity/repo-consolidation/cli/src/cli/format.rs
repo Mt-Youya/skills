@@ -1,7 +1,15 @@
-use crate::audit::inspect::{DiffPairReport, FixSymlinksReport, InspectReport, ResolveReport};
-use crate::audit::walk::WorkspaceUnit;
-use crate::audit::AuditReport;
+//! Human-readable Markdown and tabular output formatters.
 
+use std::fmt::Write as _;
+
+use crate::audit::diff_pair::DiffPairReport;
+use crate::audit::fix_symlinks::FixSymlinksReport;
+use crate::audit::inspect::InspectReport;
+use crate::audit::report::AuditReport;
+use crate::audit::resolve::ResolveReport;
+use crate::audit::walk::WorkspaceUnit;
+
+#[must_use]
 pub fn format_scan_markdown(report: &AuditReport) -> String {
     let mut lines = vec![
         "# Repository Consolidation Audit".to_string(),
@@ -9,6 +17,10 @@ pub fn format_scan_markdown(report: &AuditReport) -> String {
         format!("- Scope: `{}`", report.scopes.join(", ")),
         format!("- Scanned files: {}", report.scanned_files),
         format!("- Line limit threshold: {}", report.max_lines),
+        format!(
+            "- Non-leaf Rust impl threshold: {}",
+            report.max_non_leaf_lines
+        ),
         format!("- Total findings: {}", report.total_findings),
         String::new(),
     ];
@@ -133,9 +145,43 @@ pub fn format_scan_markdown(report: &AuditReport) -> String {
         lines.push(String::new());
     }
 
+    if let Some(items) = &report.checks.non_leaf_impl {
+        lines.push(format!("## non-leaf-impl ({})", items.len()));
+        if items.is_empty() {
+            lines.push("- None".to_string());
+        } else {
+            for item in items {
+                lines.push(format!(
+                    "- `{}` ({} impl lines; submodules: {}; items: {})",
+                    item.path,
+                    item.impl_lines,
+                    item.submodules.join(", "),
+                    item.defined_items.join(", ")
+                ));
+            }
+        }
+        lines.push(String::new());
+    }
+
+    if let Some(items) = &report.checks.rust_imports {
+        lines.push(format!("## rust-imports ({})", items.len()));
+        if items.is_empty() {
+            lines.push("- None".to_string());
+        } else {
+            for item in items {
+                lines.push(format!(
+                    "- `{}:{}` [{}]: `{}`",
+                    item.path, item.line, item.kind, item.statement
+                ));
+            }
+        }
+        lines.push(String::new());
+    }
+
     lines.join("\n")
 }
 
+#[must_use]
 pub fn format_workspaces_text(units: &[WorkspaceUnit]) -> String {
     if units.is_empty() {
         return "No workspace units discovered.\n".to_string();
@@ -144,15 +190,17 @@ pub fn format_workspaces_text(units: &[WorkspaceUnit]) -> String {
         "{:<28} {:<10} {:>6} {:>8}  {}\n",
         "ID", "ECOSYSTEM", "FILES", "LINES", "PATH"
     );
-    for u in units {
-        out.push_str(&format!(
-            "{:<28} {:<10} {:>6} {:>8}  {}\n",
-            u.id, u.ecosystem, u.code_files, u.total_lines, u.path
-        ));
+    for unit in units {
+        let _ = writeln!(
+            out,
+            "{:<28} {:<10} {:>6} {:>8}  {}",
+            unit.id, unit.ecosystem, unit.code_files, unit.total_lines, unit.path
+        );
     }
     out
 }
 
+#[must_use]
 pub fn format_resolve_text(report: &ResolveReport) -> String {
     if report.matches.is_empty() {
         return format!("No matches for `{}`.\n", report.query);
@@ -163,29 +211,32 @@ pub fn format_resolve_text(report: &ResolveReport) -> String {
         report.matches.len(),
         report.ambiguous
     );
-    for m in &report.matches {
-        out.push_str(&format!(
-            "- `{}` ({}L, over_limit={})\n",
-            m.path, m.lines, m.over_line_limit
-        ));
+    for item in &report.matches {
+        let _ = writeln!(
+            out,
+            "- `{}` ({}L, over_limit={})",
+            item.path, item.lines, item.over_line_limit
+        );
     }
     out
 }
 
+#[must_use]
 pub fn format_inspect_text(report: &InspectReport) -> String {
     let mut out = format!(
         "# {} ({} lines, {} bytes, sha256:{})\n",
         report.path, report.total_lines, report.bytes, report.sha256_short
     );
     for line in &report.lines {
-        out.push_str(&format!("{:>5} | {}\n", line.line, line.text));
+        let _ = writeln!(out, "{:>5} | {}", line.line, line.text);
     }
     if let Some(next) = report.next_from {
-        out.push_str(&format!("... truncated; continue with --from {next}\n"));
+        let _ = writeln!(out, "... truncated; continue with --from {next}");
     }
     out
 }
 
+#[must_use]
 pub fn format_diff_pair_text(report: &DiffPairReport) -> String {
     format!(
         "Compare `{}` ({}L, {}) vs `{}` ({}L, {})\n- identical: {}\n- line_jaccard_similarity: {:.4}\n- shared_nonblank_lines: {}\n- only_in_a: {}, only_in_b: {}\n",
@@ -203,6 +254,7 @@ pub fn format_diff_pair_text(report: &DiffPairReport) -> String {
     )
 }
 
+#[must_use]
 pub fn format_fix_symlinks_text(report: &FixSymlinksReport) -> String {
     if report.actions.is_empty() {
         return "No degraded symlinks found.\n".to_string();
@@ -212,11 +264,12 @@ pub fn format_fix_symlinks_text(report: &FixSymlinksReport) -> String {
         report.dry_run,
         report.actions.len()
     );
-    for a in &report.actions {
-        out.push_str(&format!(
-            "- [{}] `{}` -> `{}`\n",
-            a.status, a.path, a.target
-        ));
+    for action in &report.actions {
+        let _ = writeln!(
+            out,
+            "- [{}] `{}` -> `{}`",
+            action.status, action.path, action.target
+        );
     }
     out
 }

@@ -7,17 +7,17 @@
 
 ## 技能列表
 
-| 技能                                                                                  | 用途                                                                                                                                   |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | 从已授权的本地会话中找回调试方法，增量维护有原始证据支撑的避坑指南；附带离线 Rust CLI。                                                |
-| [gen-commit](./skills/productivity/git/gen-commit/SKILL.md)                           | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                       |
-| [fix-git-author](./skills/productivity/git/fix-git-author/SKILL.md)                   | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                       |
-| [create-orphan-branch](./skills/productivity/git/create-orphan-branch/SKILL.md)       | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                        |
-| [linearize-git-history](./skills/productivity/git/linearize-git-history/SKILL.zh.md)  | 通过保树 `commit-tree` 重放将分叉合并历史拉直为干净单分支，免冲突重解且不触碰未提交工作区文件；附带离线脚本。                          |
-| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。                                               |
-| [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.zh.md)            | 支持传参的仓库结构审计与模块化收拢，涵盖模块对并存、去前缀命名、跨包去重、超长文件拆分与并行波次验收；附带离线 Rust CLI `repo-audit`。 |
-| [engineering-standards](./skills/engineering-standards/README.md)                     | 跨语言工程规范与九个技能，覆盖仓库分析、目录设计、Rust、pnpm、Python、Java、Go，以及只读规范检查与 CI 接入。                           |
-| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。                                                     |
+| 技能                                                                                  | 用途                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [agent-session-archaeology](./skills/productivity/agent-session-archaeology/SKILL.md) | 从已授权的本地会话中找回调试方法，增量维护有原始证据支撑的避坑指南；附带离线 Rust CLI。                                                                                        |
+| [gen-commit](./skills/productivity/git/gen-commit/SKILL.md)                           | 根据选定的 Git 改动生成英文 Conventional Commit 消息，不暂存文件，也不执行提交。                                                                                               |
+| [fix-git-author](./skills/productivity/git/fix-git-author/SKILL.md)                   | 修正最近一次提交的作者与提交者，保留提交内容和现有工作，并在授权范围内更新远端。                                                                                               |
+| [create-orphan-branch](./skills/productivity/git/create-orphan-branch/SKILL.md)       | 创建不继承既有历史的空 Git 分支，包含移除现有文件前所需的检查。                                                                                                                |
+| [linearize-git-history](./skills/productivity/git/linearize-git-history/SKILL.zh.md)  | 通过保树 `commit-tree` 重放将分叉合并历史拉直为干净单分支，免冲突重解且不触碰未提交工作区文件；附带离线脚本。                                                                  |
+| [http-api-contracts](./skills/productivity/http-api-contracts/SKILL.zh.md)            | 依据 RFC 9110、OpenAPI 与 JSON Schema 2020-12 规范化 HTTP API 实现、接口契约与回归验证。                                                                                       |
+| [repo-consolidation](./skills/productivity/repo-consolidation/SKILL.zh.md)            | 结合 Google Rust Style Guide 与离线 Rust CLI `repo-audit` 进行模块化结构（moduleful structured）审计与收拢，覆盖非叶子模块、导入规范、模块对、去前缀、跨包去重与超长文件拆分。 |
+| [engineering-standards](./skills/engineering-standards/README.md)                     | 跨语言工程规范与九个技能，覆盖仓库分析、目录设计、Rust、pnpm、Python、Java、Go，以及只读规范检查与 CI 接入。                                                                   |
+| [weekly-tech-radar-fetch](./skills/radar/weekly-tech-radar-fetch/SKILL.md)            | 按分层信源采集并核实最近 48 小时资讯，写入 Supabase 候选表，用于自动化周报流水线。                                                                                             |
 
 ## 安装
 
@@ -75,7 +75,7 @@ make install-local
 
 ## 仓库收拢 CLI（`repo-audit`）
 
-`repo-audit` 是 `repo-consolidation` 技能的配套离线 Rust CLI，用于发现 Monorepo 工作区单元、扫描 7 类结构问题（`module-pairs`、`prefix-repeat`、`thin-wrappers`、`cross-dup`、`prefix-clusters`、`line-limit`、`symlinks`）、解析模块路径、分页检查文件内容、计算跨包文件相似度，以及通过 `--dry-run` 预演退化软链接修复。
+`repo-audit` 是 `repo-consolidation` 技能的配套离线 Rust CLI，用于发现 Monorepo 工作区单元、扫描 9 类结构与风格问题（`module-pairs`、`prefix-repeat`、`thin-wrappers`、`cross-dup`、`prefix-clusters`、`line-limit`、`symlinks`、`non-leaf-impl`、`rust-imports`）、解析模块路径、分页检查文件内容、计算跨包文件相似度，以及通过 `--dry-run` 预演退化软链接修复。
 
 ```sh
 cd skills/productivity/repo-consolidation/cli

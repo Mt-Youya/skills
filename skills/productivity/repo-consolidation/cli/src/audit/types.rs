@@ -1,3 +1,5 @@
+//! Serializable finding types emitted by structural audit checks.
+
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -63,4 +65,20 @@ pub struct SymlinkFinding {
     pub path: String,
     pub kind: String,
     pub target: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct NonLeafImplFinding {
+    pub path: String,
+    pub submodules: Vec<String>,
+    pub impl_lines: usize,
+    pub defined_items: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RustImportFinding {
+    pub path: String,
+    pub line: usize,
+    pub kind: String,
+    pub statement: String,
 }

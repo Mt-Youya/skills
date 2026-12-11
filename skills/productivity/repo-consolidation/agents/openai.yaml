@@ -1,4 +1,4 @@
 interface:
   display_name: "Repo Consolidation"
-  short_description: "Audit and consolidate repository modules, duplicates, naming, and oversized files with configurable parameters."
-  default_prompt: "Use $repo-consolidation mode=audit to inspect this repository for consolidation opportunities."
+  short_description: "Audit and consolidate repositories into a moduleful structured layout (Google Rust Style Guide + multi-language hygiene) with repo-audit."
+  default_prompt: "Use $repo-consolidation mode=audit to inspect this repository for moduleful structure and consolidation opportunities."

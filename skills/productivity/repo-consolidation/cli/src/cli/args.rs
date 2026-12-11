@@ -1,3 +1,5 @@
+//! Clap command definitions and CLI argument structures.
+
 use clap::{Args, Parser, Subcommand};
 
 #[derive(Debug, Parser)]
@@ -5,7 +7,7 @@ use clap::{Args, Parser, Subcommand};
     name = "repo-audit",
     version,
     about = "Offline composable CLI for repository structure auditing and consolidation.",
-    long_about = "Discover workspace units, audit structural smells (module-pairs, prefix-repeat, thin-wrappers, cross-dup, prefix-clusters, line-limit, symlinks), resolve modules, inspect bounded file slices, compare duplicate pairs, and safely preview symlink restoration."
+    long_about = "Discover workspace units, audit structural smells (module-pairs, prefix-repeat, thin-wrappers, cross-dup, prefix-clusters, line-limit, symlinks, non-leaf-impl, rust-imports), resolve modules, inspect bounded file slices, compare duplicate pairs, and safely preview symlink restoration."
 )]
 pub struct Cli {
     /// Emit one stable JSON envelope to stdout (errors also use JSON)
@@ -93,13 +95,17 @@ pub struct ScanArgs {
     #[arg(long, default_value = ".")]
     pub scope: String,
 
-    /// Comma-separated checks (module-pairs, prefix-repeat, thin-wrappers, cross-dup, prefix-clusters, line-limit, symlinks, or all)
+    /// Comma-separated checks (module-pairs, prefix-repeat, thin-wrappers, cross-dup, prefix-clusters, line-limit, symlinks, non-leaf-impl, rust-imports, or all)
     #[arg(long)]
     pub checks: Option<String>,
 
     /// Maximum allowed lines per hand-written code/test file (0 disables)
     #[arg(long)]
     pub max_lines: Option<usize>,
+
+    /// Maximum implementation lines allowed in a non-leaf Rust module (0 enforces strict declaration/re-export only)
+    #[arg(long)]
+    pub max_non_leaf_lines: Option<usize>,
 
     /// Extra comma-separated directory names to skip
     #[arg(long, default_value = "")]
@@ -124,7 +130,7 @@ pub struct ScanArgs {
 
 #[derive(Debug, Args)]
 pub struct CheckArgs {
-    /// Check category: module-pairs | prefix-repeat | thin-wrappers | cross-dup | prefix-clusters | line-limit | symlinks
+    /// Check category: module-pairs | prefix-repeat | thin-wrappers | cross-dup | prefix-clusters | line-limit | symlinks | non-leaf-impl | rust-imports
     pub category: String,
 
     /// Repository root directory
@@ -138,6 +144,10 @@ pub struct CheckArgs {
     /// Maximum allowed lines per file (used by line-limit)
     #[arg(long)]
     pub max_lines: Option<usize>,
+
+    /// Maximum implementation lines allowed in a non-leaf Rust module (used by non-leaf-impl)
+    #[arg(long)]
+    pub max_non_leaf_lines: Option<usize>,
 
     /// Extra comma-separated directory names to skip
     #[arg(long, default_value = "")]

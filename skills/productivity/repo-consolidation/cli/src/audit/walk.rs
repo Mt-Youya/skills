@@ -1,3 +1,5 @@
+//! Repository tree traversal, file classification, and workspace unit discovery.
+
 use regex::Regex;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,6 +35,7 @@ pub const DEFAULT_SKIP_DIRS: &[&str] = &[
 pub const CODE_EXTS: &[&str] = &[
     "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "go", "sh",
 ];
+
 pub const WORKBENCH_ROOTS: &[&str] = &["apps", "packages", "crates", "services", "libs"];
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,33 +55,52 @@ pub struct ScannedTree {
     pub dirs: Vec<PathBuf>,
 }
 
+#[derive(Debug, Clone)]
+pub struct UnitKey {
+    pub group: String,
+    pub unit: String,
+    pub inner: String,
+}
+
+struct UnitAccumulator {
+    group: String,
+    name: String,
+    dir: PathBuf,
+    code_files: usize,
+    total_lines: usize,
+}
+
+#[must_use]
 pub fn default_skip_set(extra: &BTreeSet<String>) -> BTreeSet<String> {
     let mut set: BTreeSet<String> = DEFAULT_SKIP_DIRS.iter().map(|s| (*s).to_string()).collect();
     set.extend(extra.iter().cloned());
     set
 }
 
+#[must_use]
 pub fn is_code_file(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|ext| CODE_EXTS.contains(&ext.to_ascii_lowercase().as_str()))
 }
 
+#[must_use]
 pub fn is_generated(path: &Path) -> bool {
     static PATTERNS: OnceLock<Vec<Regex>> = OnceLock::new();
     let pats = PATTERNS.get_or_init(|| {
         vec![
-            Regex::new(r"(?i)\.gen\.[a-z]+$").expect("valid regex"),
-            Regex::new(r"(?i)\.generated\.[a-z]+$").expect("valid regex"),
-            Regex::new(r"(?i)\.pb\.go$").expect("valid regex"),
-            Regex::new(r"(?i)_pb2\.py$").expect("valid regex"),
-            Regex::new(r"^routeTree\.gen\.ts$").expect("valid regex"),
+            Regex::new(r"(?i)\.gen\.[a-z]+$").expect("valid generated-file regex"),
+            Regex::new(r"(?i)\.generated\.[a-z]+$").expect("valid generated-file regex"),
+            Regex::new(r"(?i)\.pb\.go$").expect("valid protobuf-go regex"),
+            Regex::new(r"(?i)_pb2\.py$").expect("valid protobuf-python regex"),
+            Regex::new(r"^routeTree\.gen\.ts$").expect("valid route-tree regex"),
         ]
     });
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     pats.iter().any(|re| re.is_match(name))
 }
 
+#[must_use]
 pub fn count_lines(path: &Path) -> usize {
     match fs::read(path) {
         Ok(bytes) => {
@@ -97,6 +119,7 @@ pub fn count_lines(path: &Path) -> usize {
     }
 }
 
+#[must_use]
 pub fn read_text_bounded(path: &Path, max_bytes: usize) -> String {
     match fs::read(path) {
         Ok(mut bytes) => {
@@ -109,11 +132,13 @@ pub fn read_text_bounded(path: &Path, max_bytes: usize) -> String {
     }
 }
 
+#[must_use]
 pub fn rel_posix(path: &Path, root: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap_or(path);
     rel.to_string_lossy().replace('\\', "/")
 }
 
+#[must_use]
 pub fn collect_scope_roots(root: &Path, scopes: &[String]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for raw in scopes {
@@ -135,6 +160,7 @@ pub fn collect_scope_roots(root: &Path, scopes: &[String]) -> Vec<PathBuf> {
     out
 }
 
+#[must_use]
 pub fn walk_tree(scope_roots: &[PathBuf], skip_dirs: &BTreeSet<String>) -> ScannedTree {
     let mut files = Vec::new();
     let mut dirs = Vec::new();
@@ -201,7 +227,8 @@ fn walk_dir_recursive(
     }
 }
 
-pub fn find_unit_key(rel_path: &str) -> Option<(String, String, String)> {
+#[must_use]
+pub fn find_unit_key(rel_path: &str) -> Option<UnitKey> {
     let parts: Vec<&str> = rel_path.split('/').filter(|s| !s.is_empty()).collect();
     for (idx, part) in parts.iter().enumerate() {
         if WORKBENCH_ROOTS.contains(part) && idx + 2 < parts.len() {
@@ -214,15 +241,20 @@ pub fn find_unit_key(rel_path: &str) -> Option<(String, String, String)> {
             if matches!(rest.first().copied(), Some("routes" | "pages")) {
                 return None;
             }
-            return Some((group, unit, rest.join("/")));
+            return Some(UnitKey {
+                group,
+                unit,
+                inner: rest.join("/"),
+            });
         }
     }
     None
 }
 
+#[must_use]
 pub fn discover_workspaces(root: &Path, skip_dirs: &BTreeSet<String>) -> Vec<WorkspaceUnit> {
     let tree = walk_tree(&[root.to_path_buf()], skip_dirs);
-    let mut units: BTreeMap<String, (String, String, PathBuf, usize, usize)> = BTreeMap::new();
+    let mut units: BTreeMap<String, UnitAccumulator> = BTreeMap::new();
 
     for dir in &tree.dirs {
         let rel = rel_posix(dir, root);
@@ -231,9 +263,13 @@ pub fn discover_workspaces(root: &Path, skip_dirs: &BTreeSet<String>) -> Vec<Wor
             let group = parts[..parts.len() - 1].join("/");
             let name = parts[parts.len() - 1].to_string();
             let id = format!("{group}/{name}");
-            units
-                .entry(id)
-                .or_insert_with(|| (group, name, dir.clone(), 0, 0));
+            units.entry(id).or_insert_with(|| UnitAccumulator {
+                group,
+                name,
+                dir: dir.clone(),
+                code_files: 0,
+                total_lines: 0,
+            });
         }
     }
 
@@ -247,8 +283,8 @@ pub fn discover_workspaces(root: &Path, skip_dirs: &BTreeSet<String>) -> Vec<Wor
             if WORKBENCH_ROOTS.contains(&parts[idx]) {
                 let id = format!("{}/{}", parts[..=idx].join("/"), parts[idx + 1]);
                 if let Some(entry) = units.get_mut(&id) {
-                    entry.3 += 1;
-                    entry.4 += count_lines(file);
+                    entry.code_files += 1;
+                    entry.total_lines += count_lines(file);
                 }
                 break;
             }
@@ -257,18 +293,14 @@ pub fn discover_workspaces(root: &Path, skip_dirs: &BTreeSet<String>) -> Vec<Wor
 
     units
         .into_iter()
-        .map(|(id, (group, name, dir, code_files, total_lines))| {
-            let ecosystem = detect_ecosystem(&dir);
-            let path = rel_posix(&dir, root);
-            WorkspaceUnit {
-                id,
-                group,
-                name,
-                path,
-                ecosystem,
-                code_files,
-                total_lines,
-            }
+        .map(|(id, acc)| WorkspaceUnit {
+            id,
+            group: acc.group,
+            name: acc.name,
+            path: rel_posix(&acc.dir, root),
+            ecosystem: detect_ecosystem(&acc.dir),
+            code_files: acc.code_files,
+            total_lines: acc.total_lines,
         })
         .collect()
 }

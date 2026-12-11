@@ -25,6 +25,14 @@
     "should_trigger": true
   },
   {
+    "query": "Refactor our Rust crates into a moduleful structured layout following the Google Rust Style Guide: move API implementations out of bloated mod.rs/lib.rs hubs into item-named leaf modules and clean up nested/glob use statements.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit crates/ for non-leaf mod.rs files that still contain business logic and disallowed glob imports, then propose a consolidation plan.",
+    "should_trigger": true
+  },
+  {
     "query": "Before we ship v2, audit the whole codebase for duplicated modules across crates and apps and give me a prioritized consolidation plan.",
     "should_trigger": true
   },
