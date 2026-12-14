@@ -9,8 +9,15 @@ SKILL.md covers _how to use_ the tooling; this file covers _what the formats loo
 - [DSH](#dsh)
 - [Claude Code](#claude-code)
 - [Codex](#codex)
+- [MAgent](#magent)
+- [Antigravity CLI (agy)](#antigravity-cli-agy)
+- [Cursor](#cursor)
+- [Grok Build](#grok-build)
+- [Pi](#pi)
+- [Hermes](#hermes)
+- [Cline](#cline)
 - [VS Code family](#vs-code-family)
-- [MAgent / CatPaw / CatDesk (external tooling boundaries)](#other-sources-and-external-tooling-boundaries)
+- [Other sources and external tooling boundaries](#other-sources-and-external-tooling-boundaries)
 - [Ownership resolution order](#ownership-resolution-order)
 
 ---
@@ -140,6 +147,151 @@ The first line is `type=session_meta`; `payload.cwd` is the **ownership signal**
 
 ---
 
+## MAgent
+
+### Layout
+
+```
+~/.magent/sessions/<percent-encoded-cwd>/<session-id>/
+  summary.json
+  chat_history.jsonl
+  updates.jsonl
+  recap_requests/*.json
+  terminal/*.log
+```
+
+`summary.json` supplies `info.id` (fallback: directory name), `info.cwd` or `git_root_dir` for
+**ownership**, `generated_title`/`session_summary`, and `created_at`/`updated_at`. The encoded
+directory name is never ownership proof. A session is one directory: `updates.jsonl`,
+`recap_requests`, terminal logs and `subagents/` artifacts belong to it and are not separate
+sessions.
+
+### Message rows
+
+`chat_history.jsonl` rows:
+
+| `type`        | Key fields                                                                    | Use                                                    |
+| ------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `system`      | `content`                                                                     | injected system prompt; not conversation               |
+| `user`        | `content[]` text blocks; `synthetic_reason` marks injected context            | user input                                             |
+| `assistant`   | `content`; `tool_calls[]` with `id`, `name`, `arguments` (JSON string)        | assistant output and tool calls                        |
+| `reasoning`   | `summary[]`, `encrypted_content`                                              | reasoning; not user/assistant conversation             |
+| `tool_result` | `tool_call_id`, `content`, `is_error`; may hold `[Tool result omitted — too old]` | tool result                                            |
+
+### Omitted results
+
+`updates.jsonl` rows carry `params.update`; `sessionUpdate=tool_call_update` has `toolCallId`,
+`status`, and sometimes `content` text blocks or `rawOutput` (for example ListDir, SearchReplace,
+Todo, TaskOutput). The CLI matches `toolCallId` to an omitted `tool_result`, replaces the marker
+when the retained update has extractable text, and notes the recovery. Message line numbers
+remain `chat_history.jsonl` line numbers. Otherwise inspect the matching `recap_requests` snapshot
+or `terminal/<id>.log` manually and keep the gap explicit.
+
+---
+
+## Antigravity CLI (agy)
+
+### Layout
+
+```
+~/.gemini/antigravity-cli/
+  brain/<conversation-id>/.system_generated/logs/transcript_full.jsonl
+  brain/<conversation-id>/.system_generated/logs/transcript.jsonl
+  conversation_summaries.db
+  cache/conversation_metadata.json
+  history.jsonl
+```
+
+The CLI reads `transcript_full.jsonl` as the original file, falling back to `transcript.jsonl`
+only when the full file is absent (its tool argument values are double-encoded). Ownership comes
+from `conversation_summaries.workspace_uris` (a JSON array of `file://` URIs, decoded before the
+cwd check), with `cache/conversation_metadata.json` (`conversations[id].summary.WorkspaceURIs`)
+and `history.jsonl` (`conversationId`, `workspace`) as metadata fallbacks. The summary's `title`
+is used when nonempty; otherwise its `preview` becomes the title. Encoded paths are never proof
+of ownership.
+
+`conversations/<conversation-id>.db` is the canonical resume store, but its
+`steps.step_payload` blobs are protobuf. The CLI does not decode them; it covers only the
+readable transcript, so steps omitted from that file are gaps rather than recovered history.
+`transcript_full.jsonl` needs no SQLite access for step parsing; SQLite is read through the
+bundled library for summary/ownership metadata.
+
+### Step rows
+
+`transcript_full.jsonl` rows carry `step_index`, `source`, `type`, `status`, `created_at`,
+`content`, optional `thinking`, and optional `tool_calls[]`.
+
+| `type` | CLI handling |
+| --- | --- |
+| `USER_INPUT` | user message; text is extracted from `<USER_REQUEST>…</USER_REQUEST>`, dropping `<ADDITIONAL_METADATA>` / `<USER_SETTINGS_CHANGE>` wrappers |
+| `PLANNER_RESPONSE` | assistant `content` plus each `tool_calls[]` entry (`name`, `args`) as a tool call |
+| `SYSTEM_MESSAGE`, `CHECKPOINT` | system message |
+| `CONVERSATION_HISTORY` | empty placeholder; skipped |
+| other `source=MODEL` result steps (`RUN_COMMAND`, `VIEW_FILE`, `CODE_ACTION`, `GREP_SEARCH`, `LIST_DIRECTORY`, etc.) | tool result message |
+
+`thinking` is not emitted (it is reasoning, not assistant-visible conversation). The file order is
+the step order; gaps in `step_index` are normal and do not by themselves mean lost data.
+
+---
+
+## Cursor
+
+`~/.cursor/chats/<md5(workspace-path)>/<agent-id>/store.db` is a SQLite store with
+`meta(key, value)` and `blobs(id, data)`. `meta.value` at key `0` is hex-encoded JSON
+(`agentId`, `createdAt` in milliseconds, `name`, `lastUsedModel`, optional `currentPlanUri`).
+`blobs.data` is JSON when it carries `role` plus `content` (string or `text` / `tool-call`
+items) and otherwise includes opaque protobuf state. The CLI orders messages by blobs `rowid`
+and uses `blobs.rowid` as their coordinate; it does not decode the ordering DAG and does not
+claim chronological precision. Ownership is resolved from `currentPlanUri`, then by matching
+an ancestor path found in a blob against the MD5 workspace directory name, then from the
+`Workspace Path:` literal in a `<user_info>` message. Cursor IDE
+`workspaceStorage/chatSessions` remains covered separately by the VS Code-family adapter.
+
+## Grok Build
+
+`~/.grok/sessions/<encoded-cwd>/<session-id>/` contains `summary.json`, `chat_history.jsonl`
+and `updates.jsonl`; the CLI uses `info.id` / `info.cwd`, title, and created/updated timestamps
+from `summary.json`. In `chat_history.jsonl`, a human `user` record has `prompt_index` and no
+`synthetic_reason`; its `<user_query>…</user_query>` text is extracted. `assistant` has a
+string `content` and optional `tool_calls[]` (`id`, `name`, JSON-string `arguments`);
+`tool_result` is a string keyed by `tool_call_id`; `backend_tool_call` has `kind.tool_type`;
+`reasoning` and `system` are skipped. Chat records carry no timestamps. `updates.jsonl` is
+usage/cost ledgers, not conversation.
+
+## Pi
+
+`~/.pi/agent/sessions/<encoded-project>/<timestamp>_<session-id>.jsonl`. The first row is
+`{"type":"session","version":N,"id":"…","timestamp":"…","cwd":"…"}`. `type:"message"` rows
+carry `message.role` (`user`, `assistant`, `toolResult`, …); assistant `content` is a block
+array with `text`, `thinking`, and `toolCall` (`id`, `name`, `arguments`). A `session_info`
+row can supply `name` as the title. The CLI emits messages in file order and does not narrow
+a branching `id`/`parentId` session tree to the current leaf.
+
+## Hermes
+
+`~/.hermes/state.db` has `sessions` (`id`, `cwd`/`git_repo_root`, `title`, `started_at`,
+`ended_at`, …) and `messages` (`session_id`, `role`, `content`, `tool_calls`, `tool_call_id`,
+`tool_name`, `timestamp`). Content may be plain text or JSON; `tool_calls` is OpenAI-style
+(`function.name`, `function.arguments`). SQLite message coordinates are `messages.id` values.
+Legacy surfaces under `~/.hermes/sessions/` are `<id>.jsonl` transcripts or `session_<id>.json`
+snapshots with `{session_id, session_start, last_updated, messages[]}`; nested `saved/` data
+and `sessions.json` are skipped. When the same id exists in both surfaces the CLI keeps the
+one with more messages. Hermes sessions without a recorded cwd need explicit `--content`.
+
+## Cline
+
+Cline v4: `~/.cline/data/sessions/<id>/<id>.messages.json` with
+`{version, sessionId, agent, updated_at, messages[]}`; the sidecar `<id>.json` manifest or
+`~/.cline/data/db/sessions.db` supplies `cwd`, title, and timestamps. Messages have
+`role: user|assistant` and `content` blocks `text` / `tool_use` / `tool_result` / `thinking`.
+Pre-v4 tasks live under a VS Code-family product's
+`User/globalStorage/saoudrizwan.claude-dev/tasks/<taskId>/api_conversation_history.json` (an
+Anthropic-style message array); `state/taskHistory.json` supplies
+`cwdOnTaskInitialization` and the task title. Cline message coordinates are `messages[]`
+indexes. A product's `ui_messages.json` is not used as the conversation source.
+
+---
+
 ## VS Code family
 
 The Rust CLI enumerates `workspaceStorage/chatSessions/*.jsonl` for Code, Code - Insiders, VSCodium, Cursor, Windsurf, and Trae, parsing only the patch layout below. This does not cover every product's entire chat storage. CatPaw IDE is absent from the CLI's supported product list; native Cursor Agent, other extensions, databases, and remote stores must not be considered supported on that basis.
@@ -169,14 +321,14 @@ Each line is one JSON object:
 
 These are historical locations for manually locating authorized originals. The bundled Rust CLI reports these tools as unsupported; it does not contain the formerly documented external accelerator or adapters for them. Confirm actual metadata and format versions before reading.
 
-| Source  | Historical file-location clues                                                                                                         | Ownership and review notes                                                                                                                                                                                                |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MAgent  | `~/.magent/sessions/<id>/chat_history.jsonl`, `events.jsonl`, `updates.jsonl`, `recap_requests/*.json`                                                   | Use `info.cwd`/`git_root_dir` in the same directory's `summary.json` as clues; summaries cannot replace conversations. Group the files as one session and recover omitted tool results from updates/recap/terminal output |
-| CatPaw  | `transcript.txt` or `agent-transcripts/*.jsonl` under `~/.catpaw/projects` and `~/.catpaw/sessions`; application-root `CatPaw IDE/User/workspaceStorage` | Encoded directories are discovery clues only; confirm ownership with actual cwd/workspace URI and the user's task. List unrecognized formats separately and do not claim full coverage                                    |
-| CatDesk | `.jsonl`/`.log`/`.json` under `~/.catdesk/sessions`, `~/.catdesk/logs/conversations`, and `~/.catdesk/logs/saved_sessions`                               | Accepting files under these rules does not mean every payload becomes a complete conversation. Confirm against actual metadata/content and deduplicate logs and saved copies                                              |
+| Source  | Historical file-location clues                                                                                                         | Ownership and review notes                                                                                                                                                                 |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CatPaw  | `transcript.txt` or `agent-transcripts/*.jsonl` under `~/.catpaw/projects` and `~/.catpaw/sessions`; application-root `CatPaw IDE/User/workspaceStorage` | Encoded directories are discovery clues only; confirm ownership with actual cwd/workspace URI and the user's task. List unrecognized formats separately and do not claim full coverage     |
+| CatDesk | `.jsonl`/`.log`/`.json` under `~/.catdesk/sessions`, `~/.catdesk/logs/conversations`, and `~/.catdesk/logs/saved_sessions`            | Accepting files under these rules does not mean every payload becomes a complete conversation. Confirm against actual metadata/content and deduplicate logs and saved copies               |
 
-The implemented sources are `claude-code`, `dsh`, `codex`, and `copilot`. Doctor reports separate
-unsupported probes for MAgent, CatPaw and CatDesk; their absence from a probe or from a scan does
+The implemented sources are `claude-code`, `dsh`, `codex`, `magent`, `agy`, `copilot`, `cursor`,
+`grok-build`, `pi`, `hermes`, and `cline`. Doctor reports
+separate unsupported probes for CatPaw and CatDesk; their absence from a probe or from a scan does
 not establish that they have no sessions. Read manually supplied originals only within scope.
 
 ### Original evidence and paging coordinates

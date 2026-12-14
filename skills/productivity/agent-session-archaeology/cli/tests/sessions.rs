@@ -301,3 +301,171 @@ fn redaction_preview_check_and_binary_safety() {
     );
     assert!(f.run(&["redact", "--check"]).status.success());
 }
+
+#[test]
+fn magent_sessions_are_owned_read_and_exported() {
+    let f = Fixture::new();
+    let dir = ".magent/sessions/project/magent-one";
+    f.file(
+        &format!("{dir}/summary.json"),
+        &json!({
+            "info": {"id": "magent-one", "cwd": f.project},
+            "generated_title": "MAgent diagnostic",
+            "created_at": "2026-10-22T01:00:00Z",
+            "updated_at": "2026-10-22T01:05:00Z"
+        })
+        .to_string(),
+    );
+    let history = f.file(
+        &format!("{dir}/chat_history.jsonl"),
+        &format!(
+            "{}\n{}\n{}\n{}\n{}\n{}\n",
+            json!({"type":"system","content":"system prompt"}),
+            json!({"type":"user","content":[{"type":"text","text":"find failure"}]}),
+            json!({"type":"reasoning","id":"r","summary":[{"type":"summary_text","text":"thinking"}]}),
+            json!({"type":"assistant","content":"checking","tool_calls":[{"id":"call-1","name":"shell","arguments":"{\"cmd\":\"pwd\"}"}]}),
+            json!({"type":"tool_result","tool_call_id":"call-1","content":"actual tool result","is_error":false}),
+            json!({"type":"assistant","content":"done"})
+        ),
+    );
+    f.file(
+        ".magent/sessions/other/magent-external/summary.json",
+        &json!({"info":{"id":"magent-external","cwd":f.root.path().join("external")}}).to_string(),
+    );
+    f.file(
+        ".magent/sessions/other/magent-external/chat_history.jsonl",
+        &format!(
+            "{}\n",
+            json!({"type":"user","content":[{"type":"text","text":"external"}]})
+        ),
+    );
+
+    let data = f.scan();
+    let rows = data["sessions"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["source"], "magent");
+    assert_eq!(rows[0]["id"], "magent-one");
+    assert_eq!(rows[0]["title"], "MAgent diagnostic");
+    assert_eq!(rows[0]["match"], "cwd");
+    assert_eq!(rows[0]["messages"], 5);
+    assert_eq!(rows[0]["userMessages"], 1);
+    assert_eq!(rows[0]["original_lines"], 6);
+    let history = fs::canonicalize(&history).unwrap();
+    assert_eq!(rows[0]["file"], history.to_string_lossy().as_ref());
+    assert!(rows[0]["startedAt"].is_number());
+
+    assert!(f
+        .run(&[
+            "sessions",
+            "resolve",
+            "--source",
+            "magent",
+            "--id",
+            "magent-one"
+        ])
+        .status
+        .success());
+    let exported = f.run(&["sessions", "export", "--full"]);
+    assert!(exported.status.success());
+    let text = fs::read_to_string(f.project.join(".agent-sessions/magent--magent-one.md")).unwrap();
+    assert!(text.contains("find failure"));
+    assert!(text.contains("checking"));
+    assert!(text.contains("Tool: shell"));
+    assert!(text.contains("\"cmd\":\"pwd\""));
+    assert!(text.contains("actual tool result"));
+    assert!(text.contains("Original line 4"));
+    assert!(!text.contains("system prompt"));
+    assert!(!text.contains("thinking"));
+
+    let doctor: Value = serde_json::from_slice(&f.run(&["doctor"]).stdout).unwrap();
+    assert!(doctor["data"]["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|source| source["source"] == "magent" && source["available"] == true));
+    assert!(!doctor["data"]["unsupported"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|source| source["source"] == "MAgent"));
+}
+
+#[test]
+fn magent_omitted_results_are_recovered_and_invalidate_cached_metadata() {
+    let f = Fixture::new();
+    let dir = ".magent/sessions/project/magent-omitted";
+    f.file(
+        &format!("{dir}/summary.json"),
+        &json!({"info":{"id":"magent-omitted","cwd":f.project}}).to_string(),
+    );
+    f.file(
+        &format!("{dir}/chat_history.jsonl"),
+        &format!(
+            "{}\n{}\n{}\n{}\n",
+            json!({"type":"user","content":[{"type":"text","text":"find failure"}]}),
+            json!({"type":"assistant","content":"","tool_calls":[
+                {"id":"old-text","name":"read_file","arguments":"{\"path\":\"a\"}"},
+                {"id":"old-raw","name":"list_dir","arguments":"{\"path\":\".\"}"}
+            ]}),
+            json!({"type":"tool_result","tool_call_id":"old-text","content":"[Tool result omitted \u{2014} too old]","is_error":false}),
+            json!({"type":"tool_result","tool_call_id":"old-raw","content":"[Tool result omitted \u{2014} too old]","is_error":false})
+        ),
+    );
+    f.file(
+        &format!("{dir}/updates.jsonl"),
+        &format!(
+            "{}\n{}\n",
+            json!({"method":"session/update","params":{"update":{"sessionUpdate":"tool_call_update","toolCallId":"old-text","status":"completed","content":[{"type":"content","content":{"type":"text","text":"recovered output"}}]}}}),
+            json!({"method":"session/update","params":{"update":{"sessionUpdate":"tool_call_update","toolCallId":"old-raw","status":"completed","rawOutput":{"type":"ListDir","Content":{"content":"raw recovered listing"}}}}})
+        ),
+    );
+
+    assert_eq!(f.scan()["sessions"].as_array().unwrap().len(), 1);
+    let exported = f.run(&["sessions", "export", "--full"]);
+    assert!(exported.status.success());
+    let text =
+        fs::read_to_string(f.project.join(".agent-sessions/magent--magent-omitted.md")).unwrap();
+    assert!(text.contains("recovered output"));
+    assert!(text.contains("raw recovered listing"));
+    assert!(text.contains("Recovered 2 omitted tool result(s)"));
+    assert!(!text.contains("Tool result omitted"));
+
+    let baseline = f.root.path().join("baseline.json");
+    fs::write(&baseline, &f.run(&["sessions", "scan"]).stdout).unwrap();
+    f.file(
+        &format!("{dir}/updates.jsonl"),
+        &format!(
+            "{}\n",
+            json!({"method":"session/update","params":{"update":{"sessionUpdate":"tool_call_update","toolCallId":"old-text","status":"completed","content":[{"type":"content","content":{"type":"text","text":"updated recovery text"}}]}}})
+        ),
+    );
+    let delta = f.run(&["sessions", "scan", "--since", baseline.to_str().unwrap()]);
+    assert!(delta.status.success());
+    let delta: Value = serde_json::from_slice(&delta.stdout).unwrap();
+    assert_eq!(delta["data"]["sessions"].as_array().unwrap().len(), 1);
+    assert!(delta["data"]["unchanged"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn magent_git_root_dir_is_an_ownership_fallback() {
+    let f = Fixture::new();
+    f.file(
+        ".magent/sessions/worktree/magent-git-root/summary.json",
+        &json!({
+            "info": {"id": "magent-git-root"},
+            "git_root_dir": f.project
+        })
+        .to_string(),
+    );
+    f.file(
+        ".magent/sessions/worktree/magent-git-root/chat_history.jsonl",
+        &format!(
+            "{}\n",
+            json!({"type":"user","content":[{"type":"text","text":"git root owned"}]})
+        ),
+    );
+    let data = f.scan();
+    assert_eq!(data["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(data["sessions"][0]["source"], "magent");
+    assert_eq!(data["sessions"][0]["match"], "cwd");
+}

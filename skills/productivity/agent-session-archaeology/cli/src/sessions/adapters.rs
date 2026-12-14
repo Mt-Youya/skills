@@ -1,3 +1,5 @@
+use super::agy;
+use super::magent;
 use super::model::{self as session, Session};
 use anyhow::{bail, Result};
 use serde_json::{json, Value};
@@ -11,6 +13,8 @@ pub fn row(session: &mut Session, value: &Value, line: usize) -> Result<()> {
         "claude-code" => claude(session, value, line, time),
         "codex" => codex(session, value, line, time),
         "dsh" => dsh(session, value, line, time),
+        "magent" => magent::row(session, value, line),
+        "agy" => agy::row(session, value, line),
         _ => {}
     }
     Ok(())

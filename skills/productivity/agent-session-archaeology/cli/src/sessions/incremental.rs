@@ -51,7 +51,7 @@ impl Inventory {
         if row["read_to_eof"] != true || !row["parse_errors"].as_array()?.is_empty() {
             return None;
         }
-        if row["file_state"] != state(file).ok()? {
+        if row["file_state"] != state_for(source, file).ok()? {
             return None;
         }
         let mut row = row.clone();
@@ -68,6 +68,55 @@ impl Inventory {
             .filter(|(key, _)| !observed.contains(*key))
             .map(|(_, row)| row.clone())
             .collect()
+    }
+}
+
+pub fn state_for(source: &str, file: &Path) -> Result<Value> {
+    match source {
+        "magent" => {
+            let dir = file
+                .parent()
+                .context("MAgent session file has no directory")?;
+            let mut combined = serde_json::Map::new();
+            for name in ["chat_history.jsonl", "summary.json", "updates.jsonl"] {
+                let path = dir.join(name);
+                combined.insert(
+                    name.into(),
+                    if path.is_file() {
+                        state(&path)?
+                    } else {
+                        Value::Null
+                    },
+                );
+            }
+            Ok(Value::Object(combined))
+        }
+        "agy" => {
+            let root = super::agy::store_root(file)
+                .context("agy transcript is not inside an agy store")?;
+            let mut combined = serde_json::Map::new();
+            combined.insert("transcript".into(), state(file)?);
+            for (name, path) in [
+                ("summary_db", root.join("conversation_summaries.db")),
+                ("summary_wal", root.join("conversation_summaries.db-wal")),
+                (
+                    "metadata_cache",
+                    root.join("cache/conversation_metadata.json"),
+                ),
+                ("history", root.join("history.jsonl")),
+            ] {
+                combined.insert(
+                    name.into(),
+                    if path.is_file() {
+                        state(&path)?
+                    } else {
+                        Value::Null
+                    },
+                );
+            }
+            Ok(Value::Object(combined))
+        }
+        _ => state(file),
     }
 }
 

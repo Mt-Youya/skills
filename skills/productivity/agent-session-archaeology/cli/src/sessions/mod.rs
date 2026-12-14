@@ -1,9 +1,18 @@
 mod adapters;
+mod agy;
+mod cline;
+mod cursor;
 pub(crate) mod discovery;
 pub(crate) mod environment;
 pub(crate) mod export;
+mod extra;
+mod grok;
+mod hermes;
 mod incremental;
+mod magent;
 mod model;
 mod parse;
+mod pi;
 pub(crate) mod read;
 mod registry;
+pub(crate) mod stores;

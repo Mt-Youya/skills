@@ -1,6 +1,6 @@
 ---
 name: agent-session-archaeology
-description: Recover earlier coding-agent debugging methods and maintain an evidence-backed pitfalls guide from authorized local conversations. Use for a current pitfall, a targeted historical lookup, or incremental session review. The companion offline Rust CLI discovers Claude Code, Codex, DSH and VS Code-family chatSessions; report unsupported sources and distinguish parse coverage from semantic review.
+description: Recover earlier coding-agent debugging methods and maintain an evidence-backed pitfalls guide from authorized local conversations. Use for a current pitfall, a targeted historical lookup, or incremental session review. The companion offline Rust CLI discovers Claude Code, Codex, DSH, MAgent, Antigravity CLI (agy), Cursor, Grok Build, Pi, Hermes, Cline and VS Code-family chatSessions; report unsupported sources and distinguish parse coverage from semantic review.
 ---
 
 # Agent Session Archaeology
@@ -44,9 +44,16 @@ changes. For skill maintenance, inspect source and synthetic fixtures without di
 
 `doctor` probes paths without reading transcript bodies. It lists implemented and unsupported
 sources; missing data, unknown formats, permission failures and damaged records are different
-states. The CLI uses built-in multiframe zstd decoding, not external `zstd`/SQLite executables.
-MAgent, CatPaw and CatDesk remain unsupported by discovery; read authorized originals manually
-when needed, and never claim automatic coverage for them.
+states. The CLI embeds its zstd and SQLite readers; no external `zstd`/SQLite executable is
+required. Implementations cover Claude Code, Codex, DSH, MAgent, Antigravity CLI (agy), Cursor,
+Grok Build, Pi, Hermes, Cline and VS Code-family chatSessions. CatPaw and CatDesk remain
+unsupported by discovery; read authorized originals manually when needed, and never claim
+automatic coverage for them.
+
+When a built-in adapter's store lives outside its default location, pass a repeatable
+`--store SOURCE=PATH` to `sessions scan`, `sessions resolve` or `sessions export`. This changes
+where that adapter looks, not which formats it understands; an unknown format still needs an
+adapter. See [custom store paths](cli/README.md#custom-store-paths).
 
 If the command is missing, use this skill's `cli/` directory (set `$SKILL` to the actual installed
 skill directory): `make -C "$SKILL/cli" install-local`. Rust/Cargo and a C compiler are needed to

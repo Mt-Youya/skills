@@ -1,5 +1,5 @@
 use super::registry::contains as registered;
-use super::{adapters, incremental, model::Session, read};
+use super::{adapters, agy, incremental, magent, model::Session, read};
 use crate::storage::files;
 use anyhow::{Context, Result};
 use serde_json::Value;
@@ -19,7 +19,9 @@ pub(super) fn parse_file(
         .context("session file lacks filename")?
         .to_string_lossy()
         .to_string();
-    let fallback = if source == "dsh" {
+    let fallback = if source == "agy" {
+        agy::session_id(file).unwrap_or(fallback)
+    } else if source == "dsh" || source == "magent" {
         file.parent()
             .and_then(|p| p.file_name())
             .map(|v| v.to_string_lossy().into_owned())
@@ -28,14 +30,24 @@ pub(super) fn parse_file(
         fallback
     };
     let mut session = Session::new(source, fallback, file.into());
-    let before = incremental::state(file)?;
+    if source == "agy" && wanted_id.is_some_and(|wanted| wanted != session.id) {
+        return Ok(None);
+    }
+    let before = incremental::state_for(source, file)?;
     session.cwd = folder.map(String::from);
+    if source == "magent" {
+        magent::metadata(&mut session, file)?;
+        if wanted_id.is_some_and(|wanted| wanted != session.id) {
+            return Ok(None);
+        }
+    }
     // cwd is assigned only once. Avoid filesystem canonicalization for every event.
     let mut cwd_matches = session.cwd.as_ref().map(|cwd| files::within(cwd, project));
     if cwd_matches == Some(false) && !content {
         return Ok(None);
     }
     let mut rows = Vec::new();
+    let mut omitted = Vec::new();
     let mut reader = read::input(file)?;
     let mut line = String::new();
     loop {
@@ -82,19 +94,37 @@ pub(super) fn parse_file(
             rows.push((session.original_lines, value));
         } else {
             let line = session.original_lines;
+            if source == "magent" && magent::is_omitted_result(&value) {
+                if let Some(id) = value["tool_call_id"].as_str() {
+                    omitted.push((line, id.to_string()));
+                }
+            }
             adapters::row(&mut session, &value, line)?;
         }
     }
     if source == "copilot" {
         adapters::copilot(&mut session, &rows)?;
     }
-    let after = incremental::state(file)?;
+    if source == "magent" && !omitted.is_empty() {
+        let recovered = magent::recover(&mut session, file, &omitted)?;
+        if recovered > 0 {
+            append_note(
+                &mut session,
+                &format!(
+                    "Recovered {recovered} omitted tool result(s) from updates.jsonl; message line numbers refer to chat_history.jsonl lines"
+                ),
+            );
+        }
+    }
+    let after = incremental::state_for(source, file)?;
     if before == after {
         session.file_state = Some(after);
     } else {
         session.read_to_eof = false;
-        session.note =
-            Some("Original changed during parsing; rescan before reusing its inventory".into());
+        append_note(
+            &mut session,
+            "Original changed during parsing; rescan before reusing its inventory",
+        );
     }
     if wanted_id.is_some_and(|wanted| wanted != session.id) {
         return Ok(None);
@@ -136,4 +166,15 @@ pub(super) fn parse_file(
         return Ok(None);
     }
     Ok(Some(session))
+}
+
+fn append_note(session: &mut Session, note: &str) {
+    match session.note.as_mut() {
+        Some(existing) if !existing.is_empty() => {
+            existing.push_str("; ");
+            existing.push_str(note);
+        }
+        Some(existing) => existing.push_str(note),
+        None => session.note = Some(note.into()),
+    }
 }

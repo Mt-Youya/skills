@@ -1,7 +1,7 @@
 use super::args::{self, Cli, Command, Evidence, Guide, Sessions};
 use crate::{
     guide::{self, evidence},
-    sessions::{discovery, environment, export, read},
+    sessions::{discovery, environment, export, read, stores},
     storage::{files, redact},
 };
 use anyhow::Result;
@@ -27,31 +27,40 @@ pub(super) fn run(cli: Cli) -> Result<Value> {
         }
         Command::Sessions { command } => match command {
             Sessions::Read(args) => page(&args),
-            Sessions::Scan { scope, since } => Ok(discovery::scan(
-                &environment::Environment::load()?,
-                &scope.project,
-                scope.content,
-                since.as_deref(),
-            )?
-            .report()),
-            Sessions::Resolve { scope, id, source } => discovery::resolve(
-                &environment::Environment::load()?,
-                &scope.project,
-                scope.content,
-                &id,
-                source.as_deref(),
-            ),
+            Sessions::Scan { scope, since } => {
+                let environment = environment::Environment::load()?;
+                let extra = stores::parse(&scope.stores, &environment.home)?;
+                Ok(discovery::scan(
+                    &environment,
+                    &scope.project,
+                    scope.content,
+                    &extra,
+                    since.as_deref(),
+                )?
+                .report())
+            }
+            Sessions::Resolve { scope, id, source } => {
+                let environment = environment::Environment::load()?;
+                let extra = stores::parse(&scope.stores, &environment.home)?;
+                discovery::resolve(
+                    &environment,
+                    &scope.project,
+                    scope.content,
+                    &id,
+                    source.as_deref(),
+                    &extra,
+                )
+            }
             Sessions::Export {
                 scope,
                 out,
                 full,
                 dry_run,
             } => {
-                let discovery = discovery::discover(
-                    &environment::Environment::load()?,
-                    &scope.project,
-                    scope.content,
-                )?;
+                let environment = environment::Environment::load()?;
+                let extra = stores::parse(&scope.stores, &environment.home)?;
+                let discovery =
+                    discovery::discover(&environment, &scope.project, scope.content, &extra)?;
                 let out = out.unwrap_or_else(|| discovery.project.join(".agent-sessions"));
                 export::export(&discovery, &out, full, dry_run)
             }

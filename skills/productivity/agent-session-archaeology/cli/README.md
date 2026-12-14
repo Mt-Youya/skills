@@ -6,8 +6,9 @@ bundled with this skill. Conversation interpretation and guide prose remain the 
 
 ## Install and verify
 
-Build from this directory with Rust/Cargo and a C compiler (the bundled zstd library is compiled
-and linked into the executable). Cargo downloads locked dependencies on the first build.
+Build from this directory with Rust/Cargo and a C compiler (the bundled zstd and SQLite libraries
+are compiled and linked into the executable). Cargo downloads locked dependencies on the first
+build.
 
 ```sh
 make install-local
@@ -97,6 +98,39 @@ subcommand. Guide/evidence commands accept `--guide DIR`, defaulting to
 `--budget-mb` flags. Repeating an existing ID appends evidence; it does not replace old sections.
 `--quiet` is accepted for redaction compatibility; summaries contain counts, never credential values.
 
+### Custom store paths
+
+If a built-in adapter's session directory lives outside its default location, pass the root
+explicitly. `--store SOURCE=PATH` is repeatable and is accepted by `sessions scan`,
+`sessions resolve` and `sessions export`; custom roots are added to the default discovery scope,
+not substituted for it. `~` expands against the session home. `SOURCE` is one of `claude-code`
+(alias `claude`), `codex`, `dsh`, `magent`, `agy` (alias `antigravity`), `copilot`, `cursor`,
+`grok-build` (aliases `grok`, `grokbuild`), `pi`, `hermes`, or `cline`.
+
+| Source | PATH may point to |
+| --- | --- |
+| `claude-code` | a `.claude/projects`-style root, or one session `.jsonl` file |
+| `codex` | a `.codex/sessions`-style root, or one `.jsonl[.zst]` session file |
+| `dsh` | a `.dsh/sessions`-style root containing `session.vN.jsonl.zstd` files |
+| `magent` | a `.magent/sessions` root (or subtree) containing `summary.json` + `chat_history.jsonl` |
+| `agy` | an `antigravity-cli` root, or its `brain` directory |
+| `copilot` | a VS Code-family `workspaceStorage` root (or a directory above its `workspace.json`) |
+| `cursor` | a `.cursor` root, its `chats` directory, or a `store.db` file |
+| `grok-build` | a `.grok/sessions` root (or a subtree containing `summary.json`) |
+| `pi` | a `.pi/agent/sessions` root, or one Pi `.jsonl` file |
+| `hermes` | a `.hermes` root, its `sessions` directory, or its `state.db` |
+| `cline` | a `.cline` or `.cline/data` root, or a Cline extension `globalStorage` directory |
+
+```sh
+search --json sessions scan --project /work/project \
+  --store claude-code=/mnt/backup/claude/projects \
+  --store agy=~/.gemini/antigravity-cli
+```
+
+A custom path changes discovery location only; the named adapter still has to understand the
+format. A new harness format needs an adapter. The path must exist; invalid `--store` values fail
+with exit 1. Duplicate source/path pairs are ignored.
+
 ## JSON and exit policy
 
 This is a CLI envelope, not API pass-through. `--json` writes one JSON document to stdout;
@@ -147,7 +181,10 @@ byte counts and `over_budget`. Never parse default display text when `--json` is
 ## Sources and boundaries
 
 Implemented adapters cover Claude Code JSONL, Codex rollout JSONL, DSH's highest session version
-with concatenated zstd frames and authoritative workspace registry, and VS Code-family
+with concatenated zstd frames and authoritative workspace registry, MAgent session directories,
+Antigravity CLI (`agy`) transcripts, Cursor's `~/.cursor/chats` SQLite stores, Grok Build
+`~/.grok/sessions` directories, Pi `~/.pi/agent/sessions` JSONL, Hermes `~/.hermes/state.db`
+and session files, Cline v4 `~/.cline/data/sessions` and legacy task histories, and VS Code-family
 `workspaceStorage/chatSessions` patch streams. Platform paths follow HOME/USERPROFILE, APPDATA,
 XDG_CONFIG_HOME and macOS Application Support conventions. Sources are probed independently.
 
@@ -157,9 +194,49 @@ readers/decoders can read ahead, and unknown ownership requires inspection; auth
 discovery. Registry ID prefix normalization applies only to DSH. Content candidates still need
 manual confirmation. Directory slugs are never ownership proof.
 
-MAgent, CatPaw, CatDesk, Gemini CLI, Continue, OpenCode and Zed are reported as unsupported, not
-counted as covered by these adapters. A probe is not a format/version compatibility guarantee.
-The former documentation's optional external Rust accelerator is not part of this CLI.
+MAgent discovery reads `~/.magent/sessions/<encoded-cwd>/<session>/summary.json` for ownership,
+title and timestamps and pages `chat_history.jsonl` as the original file. It recovers omitted
+`tool_result` text from the final matching `updates.jsonl` update when the retained update has
+extractable text; the export note records the recovery and message line numbers stay
+`chat_history.jsonl` coordinates. `updates.jsonl`, `recap_requests` and terminal logs are not
+separate sessions. An inventory fingerprints `chat_history.jsonl`, `summary.json` and
+`updates.jsonl`, so a changed update invalidates cached metadata.
+
+Antigravity CLI (`agy`) discovery reads
+`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl` (falling back
+to `transcript.jsonl`) for steps, using `conversation_summaries.db.workspace_uris` for ownership
+and the summary's title/preview. `cache/conversation_metadata.json` and `history.jsonl` are
+metadata fallbacks. SQLite is read through the bundled library; no system `sqlite3` executable is
+needed. The CLI does not decode the protobuf `steps.step_payload` blobs in
+`conversations/<id>.db`, so steps absent from the transcript are not covered. An inventory also
+fingerprints the summary database/WAL and metadata fallbacks.
+
+The additional adapters read:
+
+- **Cursor** `~/.cursor/chats/<md5(workspace)>/<agent-id>/store.db`: hex-encoded `meta` JSON
+  and JSON message blobs (`text` / `tool-call`). Workspace is resolved from `currentPlanUri`, an
+  MD5-inverted touched path, or a `<user_info>` `Workspace Path:` literal. Messages follow blobs
+  `rowid`; the protobuf ordering DAG is not decoded. Cursor IDE chatSessions stay under
+  `copilot`.
+- **Grok Build** `~/.grok/sessions/<encoded-cwd>/<id>/summary.json` + `chat_history.jsonl`:
+  human user rows require `prompt_index` and no `synthetic_reason`; `<user_query>` wrappers are
+  stripped, assistant `tool_calls` and `tool_result` are retained.
+- **Pi** `~/.pi/agent/sessions/**/*.jsonl`: the `session` header gives `id`/`cwd`, `message`
+  rows map user/assistant/toolResult, and assistant `toolCall` blocks become tool calls. File
+  order is used; branching trees are not narrowed to one leaf.
+- **Hermes** `~/.hermes/state.db` (`sessions`, `messages`) plus top-level `sessions/*.jsonl` and
+  `session_*.json`; the surface with more messages wins per id. SQLite message coordinates use
+  `messages.id`; snapshots use array indexes. Sessions without cwd need `--content`.
+- **Cline** v4 `~/.cline/data/sessions/<id>/<id>.messages.json` plus the `<id>.json` manifest or
+  `db/sessions.db`, and legacy `globalStorage/saoudrizwan.claude-dev/tasks/<id>/api_conversation_history.json`
+  with `state/taskHistory.json`. Coordinates are `messages[]` indexes.
+
+These five adapters are reparsed on every scan; `--since` continues to reuse metadata for the
+older file-based adapters.
+
+CatPaw, CatDesk, Gemini CLI, Continue, OpenCode and Zed are reported as unsupported, not counted
+as covered by these adapters. A probe is not a format/version compatibility guarantee. The
+former documentation's optional external Rust accelerator is not part of this CLI.
 
 `--full` includes retained tool arguments/results, without truncating DSH results. It still cannot
 recover deleted/compacted records, attachment pixels or fields that adapters do not recognize.

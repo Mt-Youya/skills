@@ -55,6 +55,9 @@ pub struct Scope {
     /// Also search bodies of sessions outside this project; requires broader authorization
     #[arg(long)]
     pub content: bool,
+    /// Add a session store for a built-in adapter: SOURCE=PATH (repeatable)
+    #[arg(long = "store", value_name = "SOURCE=PATH")]
+    pub stores: Vec<String>,
 }
 
 #[derive(Subcommand)]
